@@ -1,116 +1,175 @@
 import streamlit as st
 import pandas as pd
-import random
+from datetime import date
 
-# title
-st.title("Are you autistic??")
+## HOME PAGE
+def home_page():
+    st.title('Weekly Planner')
+    st.caption('Plan your Work, Homework, Schedules, priorities, and more!')
+    
+    col1,col2,col3 = st.columns(3)
+   
+    with col1:
+        st.metric("Total Tasks", len(st.session_state.tasks))
 
-# list of funny captions
-caption_lines = [
-    "Why so serious??",
-    "Because clearly this is the peak of human achievement.",
-    "Homework made me do it, not passion.",
-    "Warning: Goose content ahead.",
-    "Outpizza the hut? Not today.",
-    "Potatoes > everything else, obviously.",
-    "Your GPA hinges on potato ratings.",
-    "Because society depends on this nonsense.",
-    "Because obviously you needed this in your life.",
-    "Because the world was clearly waiting for this masterpiece",
-    "Because your life wasn’t complete without rating potatoes",
-    "Because homework said so, not common sense",
-    "Because apparently nonsense is now science",
-    "Because what else would you be doing right now?",
-    "Because clearly society depends on this quiz",
-    "What do you actually expect??",
-    "Do not problem",
-    "Bomba!1!!"
-]
+    with col2:
+        st.metric("Completed Tasks", sum(t["done"] for t in st.session_state.tasks))
 
-# Button to shuffle captions
-if st.button("Does nothing useful really"):
-    chosen_caption = random.choice(caption_lines)
-    st.caption(chosen_caption)
-else:
-    st.caption("Why are you even here?")
+    with col3:
+        st.metric(
+            "Pending Tasks",
+            len(st.session_state.tasks)
+            - sum(t["done"] for t in st.session_state.tasks),
+        )
 
-# -------------------------------
-# Quiz Section
-# -------------------------------
-st.header("Answer these questions seriously:")
+## TASK PAGE
+def task_page():
+    st.title('Add Task')
 
-q1 = st.radio("Do you eat pizza with a fork?", ["Yes, like a monster", "No, like a hero", "Sometimes, when nobody’s watching"])
-q2 = st.checkbox("Do you scream when WiFi dies?")
-q3 = st.slider("Rate your love for potatoes:", 0, 100, 42)
-q4 = st.text_input("What’s the weirdest thing you’ve ever named?")
-q5 = st.multiselect("Pick your spirit animal:", ["Duck", "Banana", "Laptop", "Arnel", "Invisible Unicorn"])
-q6 = st.number_input("How many socks do you own?", min_value=0, max_value=999)
-q7 = st.date_input("Pick the day you realized homework is pain")
-q8 = st.time_input("Pick the time you usually question reality")
-q9 = st.color_picker("Pick the color of your mood swings")
-q10 = st.text_area("Describe how you would fight a goose")
+    with st.form('task_form'):
+        task_name = st.text_input('Task Name: ')
 
-submitted = st.button("Submit this or something")
+        task_categories = st.selectbox(
+            'Categories',
+            ['Other','Work', 'Physical', 'Education', 'Leisure', 'Personal']
+        )
 
-# -------------------------------
-# Results Section
-# -------------------------------
-if submitted:
-    st.success("Wow time well spent. ")
+        study_hours = st.slider(
+            'Estimated Study Hours',
+            1,
+            24
+        )
 
-    data = {
-        "Question": ["Pizza fork?", "WiFi scream?", "Potato love", "Weird name", "Spirit animal", "Sock count", "Homework pain day", "Reality crisis time", "Mood swing color", "Goose battle plan"],
-        "Answer": [q1, q2, q3, q4, q5, q6, q7, q8, q9, q10]
-    }
-    df = pd.DataFrame(data)
-    st.dataframe(df)
+        due_date = st.date_input(
+            'Due Date',
+            date.today()
+        )
+        notes = st.text_area('Notes')
+        submit = st.form_submit_button('Add Task')
 
-    st.download_button("Download your nonsense?", df.to_csv(index=False), "nonsense.csv")
+        if submit:
 
-    # Randomized nonsense outputs
-    st.metric("Questions Answered", len(df))
-    st.metric("Goose Threat Level", random.randint(1,10))
-    st.progress(random.randint(1,100))
+            task = {
+                'task' : task_name,
+                'categories' : task_categories,
+                'hours' : study_hours,
+                'due date' : due_date,
+                'notes' : notes,
+                'done' : False 
+            }
+            st.session_state.tasks.append(task)
+            st.success('Task added Succecssfully!')
 
-    st.info("Fun fact: bananas are berries, but strawberries are not.")
-    st.warning("Warning: Goose detected nearby 🦆 (close enough).")
-    st.error("Error: You failed to outpizza the hut.")
-    st.success("Success: You are now 12% more autistic.")
 
-    st.write("This is my school — RTU Pasig. If you want to find me and ask me if im autistic too, you can start here!")
+## View Task
+def view_task():
+    st.title('Your Tasks')
 
-    st.map(pd.DataFrame({"lat":[14.5703], "lon":[121.0851]}))
+    if len(st.session_state.tasks) == 0:
+        st.warning("No tasks added yet.")
+    else:
+        df = pd.DataFrame(st.session_state.tasks)
 
-    # Goose video
-    st.write("A very imporant video!! // MUST WATCH // LIFE CHANGING!!")
-    st.video("https://www.youtube.com/watch?v=ygTa1mOTSo0")  # angy goose
+        edited_df = st.data_editor(
+            df,
+            use_container_width=True,
+            hide_index=True,
+            column_config={
+                "done": st.column_config.CheckboxColumn("Done")
+            }
+        )
 
-    # how to fight goose
-    with st.expander("Secret Goose Strategy Guide"):
-        st.write("Step 1: Honk louder than the goose. Step 2: Run. Step 3: Pretend you won.")
+        if st.button("Save Changes"):
+            st.session_state.tasks = edited_df.to_dict("records")
+            st.success("Changes saved!")
 
-# -------------------------------
-# Summon Goose Button (always visible)
-# -------------------------------
-if st.button("Summon Goose"):
-    goose_lines = [
-        "HONK!",
-        "Beware: Goose is now watching you.",
-        "Goose says: Outpizza the hut? Not today.",
-        "Your Goose Threat Level just doubled.",
-        "The goose demands tribute in potatoes."
-    ]
-    st.write(random.choice(goose_lines))
-    st.metric("Goose Threat Level", random.randint(1,10))
 
-# -------------------------------
-# About Section
-# -------------------------------
-st.header("About This App")
-st.write("""
-- **Use-case:** This app exists because my professor said so, not because humanity desperately needed another nonsense quiz.
-- **Target users:** Anyone bored enough to click random buttons and wonder why they’re rating potatoes.
-- **Inputs collected:** Your questionable life choices, goose battle strategies, and sock inventory.
-- **Outputs shown:** Tables nobody asked for, progress bars that mean nothing, maps of my school, random goose videos, and messages that are basically inside jokes.
-- **Final thought:** If you’re still reading this, congratulations — you’ve wasted your time exactly as intended.
-""")
+## Statistics
+def statistics():
+    st.title("Statistics Dashboard")
+
+    if len(st.session_state.tasks) == 0:
+        st.warning("Add tasks to see statistics.")
+        return
+
+    df = pd.DataFrame(st.session_state.tasks)
+
+    df['hours'] = pd.to_numeric(df['hours'], errors='coerce').fillna(0)
+
+    st.subheader("Task Hours by Category")
+    subject_hours = df.groupby("categories")["hours"].sum()
+    if not subject_hours.empty:
+        st.bar_chart(subject_hours)
+    else:
+        st.warning("No hours data to display.")
+
+    st.subheader("Completion Rate")
+    completion_rate = df["done"].sum() / len(df)
+    st.metric("Completion Rate", f"{completion_rate*100:.0f}%")
+    st.progress(completion_rate)
+
+
+
+## About Page
+def about_page():
+    st.title("About The Planner Website")
+
+    st.image("task-management-32-1.png", caption="Weekly Planner Overview")
+
+    st.markdown("""
+    **What the app does:**  
+
+    The app helps users manage tasks, and this also allows the user to tract and monitor their work hours and 
+    compliation rates, as a way to know if whether they accomplish their weekly tasks or not. This website allows 
+    users to add tasks that consist of different categories, set due dates, the number of hours they expected to 
+    accomplish, and the notes to self. the website also provides statistics on the number of hours per category and
+    the task completion rate.                
+    
+                
+
+    **Target users:**  
+    - Students 
+    - Profesionals       
+    - Anyone who wants to manage their activities      
+
+
+
+    **Inputs collected:**  
+    - Task Name  
+    - Task Categories
+    - Estimated Task Hours  
+    - Due Date  
+    - Notes  
+    - Completion status  
+
+    **Outputs shown:**  
+    - Task table  
+    - Metrics: Total tasks, Completed tasks, Pending tasks  
+    - Bar chart of study hours by category  
+    - Completion rate with progress bar
+    """)
+
+
+st.set_page_config(page_title='Planner', layout = 'centered')
+st.sidebar.title('Planner')
+if "tasks" not in st.session_state:
+    st.session_state.tasks = []
+
+pages = st.sidebar.radio(
+    "Navigation",
+    ['Home Page', 'Tasks', 'About']
+)
+
+if pages == 'Home Page':
+    home_page()
+elif pages == 'Tasks':
+    tab1, tab2, tab3 = st.tabs(['Add Task', 'View Task', 'Task Statistics'])
+    with tab1:
+        task_page()
+    with tab2:
+        view_task()
+    with tab3:
+        statistics() 
+elif pages == 'About':
+    about_page()
+    
