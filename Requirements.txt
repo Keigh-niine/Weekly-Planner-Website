@@ -1,0 +1,5 @@
+Streamlit, version 1.55.0
+Python, version 3.12.3
+Pandas
+pip, version 24.0 
+venv
